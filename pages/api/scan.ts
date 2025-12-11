@@ -178,6 +178,7 @@ export default async function handler(
                         if (bestPut) {
                             const bid = bestPut.bid || 0;
                             const ask = bestPut.ask || 0;
+<<<<<<< HEAD
                             const mid = (bid + ask) / 2;
                             putMidPrice = mid.toFixed(2);
                             putStrike = bestPut.strike.toString();
@@ -187,6 +188,24 @@ export default async function handler(
                                 const last = parseFloat(lastPrice);
                                 if (last > 0) {
                                     yieldPercent = ((mid / last) * 100).toFixed(2) + '%';
+=======
+
+                            putStrike = bestPut.strike.toString();
+                            putDelta = bestPut.calculatedDelta.toFixed(3);
+
+                            if (bid === 0) {
+                                putMidPrice = 'No Bid';
+                                // Yield remains 'N/A'
+                            } else {
+                                const mid = (bid + ask) / 2;
+                                putMidPrice = mid.toFixed(2);
+
+                                if (lastPrice !== 'N/A') {
+                                    const last = parseFloat(lastPrice);
+                                    if (last > 0) {
+                                        yieldPercent = ((mid / last) * 100).toFixed(2) + '%';
+                                    }
+>>>>>>> f0e8c5b5cb2a03d032a4638ad962bd73e8ff663b
                                 }
                             }
                         }

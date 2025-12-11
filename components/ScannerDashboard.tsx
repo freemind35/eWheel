@@ -11,6 +11,7 @@ export default function ScannerDashboard() {
 
     const [scanning, setScanning] = useState(false);
     const [results, setResults] = useState<any[]>([]);
+<<<<<<< HEAD
     const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
 
     // Hover state
@@ -74,6 +75,9 @@ export default function ScannerDashboard() {
         }
         return 0;
     });
+=======
+    const [hoveredSymbol, setHoveredSymbol] = useState<string | null>(null);
+>>>>>>> f0e8c5b5cb2a03d032a4638ad962bd73e8ff663b
 
     const handleScan = async () => {
         setScanning(true);
@@ -193,6 +197,7 @@ export default function ScannerDashboard() {
                         <thead>
                             <tr style={{ borderBottom: '1px solid var(--border-color)', textAlign: 'left' }}>
                                 <th style={{ padding: '1rem', textAlign: 'left', borderBottom: '1px solid var(--border-color)' }}>Symbol</th>
+<<<<<<< HEAD
                                 <th
                                     style={{ padding: '1rem', textAlign: 'left', borderBottom: '1px solid var(--border-color)', cursor: 'pointer', userSelect: 'none' }}
                                     onClick={() => requestSort('last')}
@@ -230,6 +235,43 @@ export default function ScannerDashboard() {
                                         <span style={{ borderBottom: '1px dashed var(--text-secondary)' }}>
                                             {result.symbol}
                                         </span>
+=======
+                                <th style={{ padding: '1rem', textAlign: 'left', borderBottom: '1px solid var(--border-color)' }}>Last</th>
+                                <th style={{ padding: '1rem', textAlign: 'left', borderBottom: '1px solid var(--border-color)' }}>Iv Rank</th>
+                                <th style={{ padding: '1rem', textAlign: 'left', borderBottom: '1px solid var(--border-color)' }}>IV</th>
+                                <th style={{ padding: '1rem', textAlign: 'left', borderBottom: '1px solid var(--border-color)' }}>Earnings Date</th>
+                                <th style={{ padding: '1rem', textAlign: 'left', borderBottom: '1px solid var(--border-color)' }}>Market Cap</th>
+                                <th style={{ padding: '1rem', textAlign: 'left', borderBottom: '1px solid var(--border-color)' }}>Trend</th>
+                                <th style={{ padding: '1rem', textAlign: 'left', borderBottom: '1px solid var(--border-color)' }}>0.10 Delta Put Mid</th>
+                                <th style={{ padding: '1rem', textAlign: 'left', borderBottom: '1px solid var(--border-color)' }}>Yield %</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {results.map((result, index) => (
+                                <tr key={index} style={{ borderBottom: '1px solid var(--border-color)' }}>
+                                    <td style={{ padding: '1rem', position: 'relative' }}>
+                                        <div
+                                            style={{ cursor: 'pointer', display: 'inline-block' }}
+                                            onMouseEnter={() => setHoveredSymbol(result.symbol)}
+                                            onMouseLeave={() => setHoveredSymbol(null)}
+                                        >
+                                            {result.symbol}
+                                            {hoveredSymbol === result.symbol && (
+                                                <div
+                                                    className="hover-chart-tooltip"
+                                                    style={{
+                                                        position: 'absolute',
+                                                        top: '100%',
+                                                        left: '0',
+                                                        zIndex: 100,
+                                                        marginTop: '5px'
+                                                    }}
+                                                >
+                                                    <HoverChart symbol={result.symbol} />
+                                                </div>
+                                            )}
+                                        </div>
+>>>>>>> f0e8c5b5cb2a03d032a4638ad962bd73e8ff663b
                                     </td>
                                     <td style={{ padding: '1rem' }}>{result.last}</td>
                                     <td style={{ padding: '1rem' }}>
@@ -326,6 +368,7 @@ export default function ScannerDashboard() {
                     </table>
                 </div>
             )}
+<<<<<<< HEAD
 
             {hoveredSymbol && (
                 <div
@@ -346,3 +389,8 @@ export default function ScannerDashboard() {
     );
 }
 
+=======
+        </div>
+    );
+}
+>>>>>>> f0e8c5b5cb2a03d032a4638ad962bd73e8ff663b
