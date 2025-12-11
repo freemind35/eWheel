@@ -1,50 +1,42 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import YahooFinance from 'yahoo-finance2';
-const yahooFinance = new YahooFinance();
+import yahooFinance from 'yahoo-finance2';
 
 export default async function handler(
     req: NextApiRequest,
     res: NextApiResponse
 ) {
-    if (req.method !== 'GET') {
-        return res.status(405).json({ message: 'Method not allowed' });
-    }
-
     const { symbol } = req.query;
 
     if (!symbol || typeof symbol !== 'string') {
-        return res.status(400).json({ message: 'Symbol is required' });
+        return res.status(400).json({ error: 'Symbol is required' });
     }
 
     try {
-        // Fetch last 60 days (approx 2 months)
-        // We fetch a bit more to ensure we have enough trading days
         const endDate = new Date();
         const startDate = new Date();
-        startDate.setDate(endDate.getDate() - 70);
+        startDate.setMonth(startDate.getMonth() - 6);
 
-        const queryOptions = {
-            period1: startDate,
-            period2: endDate,
-            interval: '1d' as const
-        };
+        // @ts-ignore: yahoo-finance2 types can be tricky
+        const yf = new yahooFinance();
 
-        const result = await yahooFinance.chart(symbol, queryOptions) as any;
-        const quotes = result.quotes;
+        // Use chart() as historical() is deprecated
+        const queryOptions = { period1: startDate.toISOString().split('T')[0] };
+        // @ts-ignore
+        const result = await yf.chart(symbol, queryOptions);
 
-        // Map to simple format
-        const history = quotes.map((q: any) => ({
-            date: q.date.toISOString().split('T')[0],
-            open: q.open,
-            high: q.high,
-            low: q.low,
-            close: q.close,
-            volume: q.volume
+        // result.quotes contains the historical data
+        const history = result.quotes.map((quote: any) => ({
+            date: quote.date.toISOString().split('T')[0],
+            open: quote.open,
+            high: quote.high,
+            low: quote.low,
+            close: quote.close,
+            volume: quote.volume,
         }));
 
         res.status(200).json({ history });
     } catch (error) {
-        console.error(`Failed to fetch history for ${symbol}`, error);
-        res.status(500).json({ message: 'Failed to fetch history' });
+        console.error('Error fetching history:', error);
+        res.status(500).json({ error: 'Failed to fetch history' });
     }
 }

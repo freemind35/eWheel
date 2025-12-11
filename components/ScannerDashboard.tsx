@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ComposedChart, XAxis, YAxis, Tooltip, CartesianGrid, Bar, Cell, ResponsiveContainer, Customized, Line } from 'recharts';
+import HoverChart from './HoverChart';
 
 export default function ScannerDashboard() {
     const [filters, setFilters] = useState({
@@ -12,82 +12,29 @@ export default function ScannerDashboard() {
     const [scanning, setScanning] = useState(false);
     const [results, setResults] = useState<any[]>([]);
     const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
-    const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
-    const [chartData, setChartData] = useState<any[]>([]);
-    const [loadingChart, setLoadingChart] = useState(false);
 
-    const CandleStickChart = (props: any) => {
-        const { xAxis, yAxis, data } = props;
-        if (!xAxis || !yAxis || !data) {
-            console.log('Missing props in CandleStickChart:', { xAxis, yAxis, data });
-            return null;
-        }
+    // Hover state
+    const [hoveredSymbol, setHoveredSymbol] = useState<string | null>(null);
+    const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 });
 
-        console.log('CandleStickChart rendering with:', { dataLength: data.length, firstDate: data[0]?.date });
-
-        return (
-            <g>
-                {data.map((entry: any, index: number) => {
-                    let x = xAxis.scale(entry.date);
-                    // Fallback: use domain index if direct value scaling fails
-                    if (x === undefined && xAxis.scale.domain) {
-                        const domain = xAxis.scale.domain();
-                        if (domain && domain[index]) {
-                            x = xAxis.scale(domain[index]);
-                        }
-                    }
-
-                    // If still undefined, skip
-                    if (x === undefined) return null;
-
-                    const bandwidth = xAxis.bandwidth ? xAxis.bandwidth() : 20;
-                    const bodyWidth = Math.max(2, bandwidth * 0.6);
-
-                    const openY = yAxis.scale(entry.open);
-                    const closeY = yAxis.scale(entry.close);
-                    const highY = yAxis.scale(entry.high);
-                    const lowY = yAxis.scale(entry.low);
-
-                    const isGreen = entry.close >= entry.open;
-                    const color = isGreen ? '#26a69a' : '#ef5350'; // Hardcoded colors for safety
-
-                    const bodyTop = Math.min(openY, closeY);
-                    const bodyHeight = Math.max(1, Math.abs(openY - closeY));
-
-                    return (
-                        <g key={index}>
-                            <line x1={x + bandwidth / 2} y1={highY} x2={x + bandwidth / 2} y2={lowY} stroke={color} strokeWidth={1} />
-                            <rect x={x + (bandwidth - bodyWidth) / 2} y={bodyTop} width={bodyWidth} height={bodyHeight} fill={color} stroke={color} />
-                        </g>
-                    );
-                })}
-            </g>
-        );
+    const handleMouseEnter = (e: React.MouseEvent, symbol: string) => {
+        setHoveredSymbol(symbol);
+        updateCursorPos(e);
     };
 
-    const handleSymbolClick = async (symbol: string) => {
-        setSelectedSymbol(symbol);
-        setLoadingChart(true);
-        setChartData([]);
-
-        try {
-            const response = await fetch(`/api/history?symbol=${symbol}`);
-            if (response.ok) {
-                const data = await response.json();
-                setChartData(data.history);
-            } else {
-                console.error('Failed to fetch history');
-            }
-        } catch (error) {
-            console.error('Error fetching history:', error);
-        } finally {
-            setLoadingChart(false);
+    const handleMouseMove = (e: React.MouseEvent) => {
+        if (hoveredSymbol) {
+            updateCursorPos(e);
         }
     };
 
-    const closeChart = () => {
-        setSelectedSymbol(null);
-        setChartData([]);
+    const handleMouseLeave = () => {
+        setHoveredSymbol(null);
+    };
+
+    const updateCursorPos = (e: React.MouseEvent) => {
+        // Offset to avoid covering the cursor
+        setCursorPos({ x: e.clientX + 15, y: e.clientY + 15 });
     };
 
     const requestSort = (key: string) => {
@@ -275,10 +222,14 @@ export default function ScannerDashboard() {
                             {sortedResults.map((result, index) => (
                                 <tr key={index} style={{ borderBottom: '1px solid var(--border-color)' }}>
                                     <td
-                                        style={{ padding: '1rem', cursor: 'pointer', color: 'var(--accent-primary)', fontWeight: 'bold' }}
-                                        onClick={() => handleSymbolClick(result.symbol)}
+                                        style={{ padding: '1rem', fontWeight: 'bold', cursor: 'pointer', color: 'var(--text-primary)' }}
+                                        onMouseEnter={(e) => handleMouseEnter(e, result.symbol)}
+                                        onMouseMove={handleMouseMove}
+                                        onMouseLeave={handleMouseLeave}
                                     >
-                                        {result.symbol}
+                                        <span style={{ borderBottom: '1px dashed var(--text-secondary)' }}>
+                                            {result.symbol}
+                                        </span>
                                     </td>
                                     <td style={{ padding: '1rem' }}>{result.last}</td>
                                     <td style={{ padding: '1rem' }}>
@@ -376,87 +327,22 @@ export default function ScannerDashboard() {
                 </div>
             )}
 
-            {selectedSymbol && (
-                <div style={{
-                    position: 'fixed',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-                    display: 'flex',
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    zIndex: 1000
-                }} onClick={closeChart}>
-                    <div style={{
-                        backgroundColor: 'var(--bg-secondary)',
-                        padding: 'var(--spacing-lg)',
-                        borderRadius: 'var(--radius-lg)',
-                        width: '90%',
-                        maxWidth: '800px',
-                        height: '500px',
-                        display: 'flex',
-                        flexDirection: 'column'
-                    }} onClick={e => e.stopPropagation()}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 'var(--spacing-md)' }}>
-                            <h3>{selectedSymbol} - 2 Month Chart</h3>
-                            <button onClick={closeChart} className="btn" style={{ padding: '4px 8px' }}>X</button>
-                        </div>
-
-                        {loadingChart ? (
-                            <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                                Loading chart...
-                            </div>
-                        ) : (
-                            <div style={{ flex: 1, width: '100%', minHeight: 0 }}>
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <ComposedChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" vertical={false} />
-                                        <XAxis
-                                            dataKey="date"
-                                            tick={{ fill: 'var(--text-secondary)', fontSize: 12 }}
-                                            tickFormatter={(val) => val.substring(5)} // Show MM-DD
-                                        />
-                                        <YAxis
-                                            domain={['auto', 'auto']}
-                                            tick={{ fill: 'var(--text-secondary)', fontSize: 12 }}
-                                            tickFormatter={(val) => `$${val}`}
-                                        />
-                                        <Tooltip
-                                            contentStyle={{ backgroundColor: 'var(--bg-tertiary)', border: '1px solid var(--border-color)' }}
-                                            labelStyle={{ color: 'var(--text-primary)' }}
-                                            formatter={(value: any, name: any, props: any) => {
-                                                if (name === 'high' || name === 'low') return [value, name];
-                                                return [value, name];
-                                            }}
-                                            content={({ active, payload, label }) => {
-                                                if (active && payload && payload.length) {
-                                                    const data = payload[0].payload;
-                                                    return (
-                                                        <div style={{ backgroundColor: 'var(--bg-tertiary)', border: '1px solid var(--border-color)', padding: '10px' }}>
-                                                            <p style={{ color: 'var(--text-primary)', marginBottom: '5px' }}>{label}</p>
-                                                            <p style={{ color: '#26a69a' }}>Open: {data.open}</p>
-                                                            <p style={{ color: '#ef5350' }}>Close: {data.close}</p>
-                                                            <p style={{ color: 'var(--text-secondary)' }}>High: {data.high}</p>
-                                                            <p style={{ color: 'var(--text-secondary)' }}>Low: {data.low}</p>
-                                                        </div>
-                                                    );
-                                                }
-                                                return null;
-                                            }}
-                                        />
-                                        <Customized component={<CandleStickChart data={chartData} />} />
-                                        {/* Hidden lines to force YAxis domain to include high/low */}
-                                        <Line dataKey="high" stroke="none" dot={false} />
-                                        <Line dataKey="low" stroke="none" dot={false} />
-                                    </ComposedChart>
-                                </ResponsiveContainer>
-                            </div>
-                        )}
-                    </div>
+            {hoveredSymbol && (
+                <div
+                    style={{
+                        position: 'fixed',
+                        top: cursorPos.y,
+                        left: cursorPos.x,
+                        zIndex: 2000,
+                        pointerEvents: 'none', // Allow clicking through if needed, though usually on overlay it absorbs.
+                        // But we want this to follow mouse or stay near. 
+                        // If we use 'onMouseMove' on the cell, we can update position.
+                    }}
+                >
+                    <HoverChart symbol={hoveredSymbol} />
                 </div>
             )}
         </div>
     );
 }
+
